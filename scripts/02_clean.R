@@ -6,11 +6,9 @@
 college_scorecard <- college_scorecard |>
   select(
     # Institutional Context
-    unit_id            = UNITID,         # The unique 6-digit federal identification number assigned to each postsecondary institution in IPEDS.
-    ope_id             = OPEID,          # The Office of Postsecondary Education identification number used to track Title IV financial aid eligibility.
+    unit_id           = UNITID,         # The unique 6-digit federal identification number assigned to each postsecondary institution in IPEDS.
+    ope_id            = OPEID,          # The Office of Postsecondary Education identification number used to track Title IV financial aid eligibility.
     institution_name  = INSTNM,         # The official name of the college or university as reported to the federal government.
-    latitude          = LATITUDE,       #
-    longitude         = LONGITUDE,      #
     undergrad_size    = UGDS,           # Total count of degree- or certificate-seeking undergraduate students enrolled during the fall census.
     acceptance_rate   = ADM_RATE,       # The share of undergraduate applicants who are offered admission to the institution in the fall term.
     pct_pell          = PCTPELL_DCS,    # Share of undergraduate students receiving federal Pell Grants, serving as a proxy for low-income student enrollment.
@@ -50,6 +48,21 @@ college_scorecard <- college_scorecard |>
 names(college_scorecard)
 
 write_csv(college_scorecard, "app/data/college_scorecard.csv")
+
+# filter only NJAC schools
+njac <- c(
+  "The College of New Jersey",
+  "Rowan University",
+  "Kean University",
+  "Montclair State University",
+  "Ramapo College of New Jersey",
+  "Rutgers University-Camden",
+  "Rutgers University-Newark",
+  "Stockton University",
+  "William Paterson University of New Jersey",
+  "New Jersey City University"
+)
+col_scorecard_njac <- college_scorecard |> filter(institution_name %in% njac)
 
 # ==============================================================================
 # Join Individual Player Data Sets
