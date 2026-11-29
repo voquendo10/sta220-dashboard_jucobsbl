@@ -1,7 +1,7 @@
 # ==============================================================================
 # Strikeouts vs. Walks
 # ==============================================================================
-totals <- njac_pitching_totals |> select(-c(nickname, gf))
+totals <- njac_totals |> select(-c(nickname, gf))
 
 # only need walk and strikeout data
 bb_k <- totals |> select(school, Walks = bb, Strikeouts = so)

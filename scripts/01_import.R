@@ -42,12 +42,12 @@ summary(ncaa_info)
 
 
 # Import NJAC pitching totals --------------------------------------------------
-njac_pitching_totals <- read_csv("data/pitching_totals_11-2-2026.csv")
+njac_totals <- read_csv("data/pitching_totals_11-2-2026.csv")
 
 # three checks
-dim(njac_pitching_totals)
-names(njac_pitching_totals)
-summary(njac_pitching_totals)
+dim(njac_totals)
+names(njac_totals)
+summary(njac_totals)
 
 
 
