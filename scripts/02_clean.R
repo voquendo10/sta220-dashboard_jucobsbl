@@ -123,7 +123,7 @@ njcaa_prep <- njcaa_24_25 |>
   )
 
 # create prep table with clean player names
-ncaa_prep <- ncaa_pitchers_26 |>
+ncaa_prep <- ncaa |>
   mutate(
     clean_name = paste(first_name_info, last_name_info) |>
       str_to_lower() |>
