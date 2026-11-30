@@ -68,6 +68,7 @@ write_csv(col_scorecard_njac, "app/data/col_scorecard_njac.csv")
 # ==============================================================================
 # Join Individual Player Data Sets
 # ==============================================================================
+
 # === check 1 - key verification ===
 names(ncaa_info)
 names(ncaa_stats)
@@ -112,32 +113,38 @@ ncaa <- ncaa |>
 write_csv(ncaa, "app/data/ncaa.csv")
 
 # ==============================================================================
-# Combine Region 19 NJCAA Data
+# Combine Region 19 NJCAA Data (Only keeping last year (transfer year) in JUCO)
 # ==============================================================================
-njcaa_24_25 <- njcaa_24 |> bind_rows(njcaa_25)
 
-write_csv(njcaa_24_25, "app/data/njcaa_24_25.csv")
+njcaa_24 <- njcaa_24 |>
+  mutate(
+    clean_name = str_to_lower(player) |> str_squish() |> str_remove_all("\\."),
+    .before = 1
+  )
+
+njcaa_25 <- njcaa_25 |>
+  mutate(
+    clean_name = str_to_lower(player) |> str_squish() |> str_remove_all("\\."),
+    .before = 1
+  )
+
+njcaa_24_25 <- bind_rows(njcaa_25, njcaa_24) |> distinct(clean_name, .keep_all = TRUE)
 
 # three checks
 dim(njcaa_24_25)
 names(njcaa_24_25)
 summary(njcaa_24_25)
 
+write_csv(njcaa_24_25, "app/data/njcaa_24_25.csv")
+
+
+
 # ==============================================================================
 # Join NJCAA and NCAA to Find Transfers
 # ==============================================================================
 
 # create prep table with clean player names
-njcaa_prep <- njcaa_24_25 |>
-  mutate(
-    clean_name = str_to_lower(player) |>
-      str_squish() |>
-      str_remove_all("\\."),
-    .before = 1
-  )
-
-# create prep table with clean player names
-ncaa_prep <- ncaa |>
+ncaa <- ncaa |>
   mutate(
     clean_name = paste(first_name_info, last_name_info) |>
       str_to_lower() |>
@@ -148,15 +155,17 @@ ncaa_prep <- ncaa |>
 
 # anti_joins
 # === check 2 - anti joins ===
-njcaa_prep |> anti_join(ncaa_prep, join_by(clean_name)) # did not transfer to NCAA for '26 OR maybe
-                                                        # 24 -> 25 transfer & not active for 26
-ncaa_prep |> anti_join(njcaa_prep, join_by(clean_name)) # same as before, not a transfer for 26
+njcaa_24_25 |> anti_join(ncaa, join_by(clean_name)) # did not transfer to NCAA for '26 OR maybe
+                                                    # 24 -> 25 transfer & not active for 26
+ncaa |> anti_join(njcaa_24_25, join_by(clean_name)) # same as before, not a transfer for 26
 
 # join prep tables to find transfers
-transfers <- njcaa_prep |> inner_join(ncaa_prep, by = "clean_name", suffix = c("_juco", "_ncaa"))
+transfers <- njcaa_24_25 |> inner_join(ncaa, by = "clean_name", suffix = c("_juco", "_ncaa"))
 
 # shows players who are listed more than once. players with 2 occurences played 2 juco seasons. both seasons are being matched to their transfer
 # players with 4 occurences are listed playing for 2 different ncaa teams in 2026
 transfers |> count(clean_name) |> filter(n > 1)
 
-write_csv(transfers, "app/data/transfers.csv")
+# TRANSFERS DATA IS BAD DATA!!!!!
+# some njcaa players are matched with multiple different ncaa players (collin williams)
+# some njcaa players are matched with different ncaa player with the same name (ryan miller)
