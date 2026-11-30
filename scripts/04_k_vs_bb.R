@@ -17,7 +17,7 @@ totals <- pivot_longer(
 ggplot(totals, aes(x = value, y = school, fill = stat)) +
   geom_col(position = "dodge") +
   labs(
-    title = "Ramapo With the Most Strikeouts, Montclair State With the Best ERA",
+    title = "Ramapo With the Most Strikeouts, Montclair State With the Least Walks",
     subtitle = "Each school with their total strikeouts and walks in 2026",
     x = "Walks and Strikeouts",
     y = "School",
