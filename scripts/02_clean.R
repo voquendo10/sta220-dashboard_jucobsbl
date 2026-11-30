@@ -47,8 +47,6 @@ college_scorecard <- college_scorecard |>
 # check names
 names(college_scorecard)
 
-write_csv(college_scorecard, "app/data/college_scorecard.csv")
-
 # filter only NJAC schools
 njac <- c(
   "The College of New Jersey",
@@ -63,6 +61,9 @@ njac <- c(
   "New Jersey City University"
 )
 col_scorecard_njac <- college_scorecard |> filter(institution_name %in% njac)
+
+write_csv(col_scorecard_njac, "app/data/col_scorecard_njac.csv")
+
 
 # ==============================================================================
 # Join Individual Player Data Sets
