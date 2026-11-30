@@ -6,12 +6,13 @@
 # install.packages(c("tidyverse","shiny"))
 library(tidyverse)
 library(shiny)
+library(bslib)
 
 # ==============================================================================
 # Importing Clean Data
 # ==============================================================================
-transfers <- read_csv("data/transfers.csv")
-ncaa <- read_csv("data/ncaa.csv")
+totals <- read_csv("data/njac_totals.csv")
+scorecard <- read_csv("data/col_scorecard_njac.csv")
 
 # ==============================================================================
 # User Interface
@@ -20,109 +21,95 @@ ncaa <- read_csv("data/ncaa.csv")
 # creates the user interface
 # fluidPage is a container, allows resizing of the window
 ui <- fluidPage(
+  titlePanel("Which NJAC Baseball Program Should a JUCO Transfer Pick?"),
+  p(strong("Who this is for: "),
+         "For a pitcher wanting to transfer to a New Jersey Athletic Conference (NJAC) program"),
+  p(strong("The decision: "),
+         "Which of the 10 NJAC Programs is the best fit"),
   
-  # title of the dashboard
-  titlePanel("What NCAA School Should I Transfer To?"),
+  # figure 1
+  h3("Figure 1: What are the Strikeouts versus Walks?"),
+  plotOutput(outputId = "fig_1"),
+  p("Each bar shows the raw count of strikeouts/walks per school. The best schools have lots of strikeouts and little walks, and vice versa."),
   
-  # paragraphs
-  p("Who this is for: JUCO Pitchers preparing to transfer to a 4-year university"),
-  p("The decision: Pick the NJAC school that fits you most"),
-  
-  # separates page into a small left side, and large right side
-  sidebarLayout(
-    
-    # creates a panel that can hold input choices, like dropdown, slider, etc.
-    sidebarPanel(
-      
-      # creates a dropdown
-      selectInput(inputId = "pick_div",                    # name referenced to use the selection
-                  label = "1. Select Division:",           # what the audience sees
-                  choices = sort(unique(ncaa$division)),   # fills dropdown with unique division value in ncaa data
-                  selected = "D1"                          # defaults the dropdown selection to D1
-      ),
-      selectInput(inputId = "pick_conf",                   # name referenced to use the selection
-                  label = "2. Select Conference:",         # what the audience sees
-                  choices = NULL                           # starts the dropdown as empty
-      )
+  # figure 2
+  h3("Figure 2: How much does a year cost?"),
+  selectInput(
+    inputId = "pick_quantile",
+    label = "Your family's income:",
+    choices = c(
+      "Any income (average)" = "avg_net_price",
+      "$0 to $30,000"  = "net_price_inc_q1",
+      "$30,001 to $48,000"  = "net_price_inc_q2",
+      "$48,001 to $75,000"  = "net_price_inc_q3",
+      "$75,001 to $110,000"  = "net_price_inc_q4",
+      "$110,001 or more"  = "net_price_inc_q5"
     ),
-    mainPanel(
-      
-      # holds a spot for the output. so9 is the outputId
-      plotOutput("so9")
-    )
-  )
+    selected = "Any income (average)"
+  ),
+  plotOutput(outputId = "fig_2"),
+  p("Net price is the average cost of one year (tuition, fees, books, housing, and food) minus
+    grants and scholarships. It counts first-year, full-time, in-state students who received
+    federal financial aid. It is an average, so your own price will depend on your aid offer and
+    on whether you live at home.")
+  
+  
 )
 
 # input - list of inputs
 # output - list of outputs
 # session - connects the server to the browser. need to update ui elements from the server
 server <- function(input, output, session) {
-  # filter ncaa by division
-  # reactive expression re-runs automatically when an input it uses changes
-  ncaa_div <- reactive({
+  # ============================================================================
+  # Figure 1
+  # ============================================================================
+  output$fig_1 <- renderPlot({
+    totals <- njac_totals |> select(-c(nickname, gf))
     
-    # this expression requires division input. stop expression if no input given
-    # its a check
-    req(input$pick_div)
+    bb_k <- totals |> select(school, Walks = bb, Strikeouts = so)
     
-    # filters ncaa data by division input
-    ncaa |>
-      filter(division == input$pick_div)
-  })
-  
-  # filter by conference (only show conferences in the division)
-  observeEvent(ncaa_div(), {
-    available_conferences <- sort(unique(ncaa_div()$conference))
-    
-    updateSelectInput(
-      session = session,
-      inputId = "pick_conf",
-      choices = available_conferences
+    totals <- pivot_longer(
+      bb_k,
+      cols = c(Walks, Strikeouts),
+      names_to = "stat",
+      values_to = "value"
     )
-  })
-  
-  so9_ncaa_long <- reactive({
-    req(input$pick_conf)
-    req(input$pick_conf %in% ncaa_div()$conference)
     
-    so9_ncaa <- ncaa_div() |>
-      filter(conference == input$pick_conf) |>
-      group_by(school) |>
-      summarize(
-        so = sum(k, na.rm = TRUE),
-        ip_total = sum(ip, na.rm = TRUE),
-        so9 = (so / ip_total) * 9,
-        era = sum(era * ip, na.rm = TRUE) / ip_total
-      ) |> ungroup() |>
-      filter(!is.nan(so9))
-    
-    so9_ncaa |>
-      pivot_longer(
-        cols = c(so9, era),
-        names_to = "stat",
-        values_to = "value"
-      )
-  })
-  
-  output$so9 <- renderPlot({
-    plot_data <- so9_ncaa_long()
-    req(nrow(plot_data) > 0)
-    
-    so9_ncaa_med <- plot_data |>
-      filter(stat == "so9") |>
-      summarize(so9_med = median(value, na.rm = TRUE)) |>
-      pull(so9_med)
-    
-    ggplot(plot_data, aes(x = value, y = reorder(school, value), fill = stat)) +
-      geom_col(position = "dodge") + 
-      geom_vline(xintercept = so9_ncaa_med, linetype = "dashed") +
+    ggplot(totals, aes(x = value, y = school, fill = stat)) +
+      geom_col(position = "dodge", width = 0.7) +
+      scale_fill_manual(name = "Statistic", values = c("Walks" = "grey35", "Strikeouts" = "darkgray")) +
       labs(
-        title = paste(input$pick_div, "-", input$pick_conf),
-        x = "K/9 vs. ERA",
+        title = "Ramapo With the Most Strikeouts, Montclair State With the Least Walks",
+        subtitle = "Each school with their total strikeouts and walks in 2026",
+        x = "Walks and Strikeouts",
         y = "School",
-        fill = "Metric"
-      ) + 
+        caption = "Source: The Baseball Cube"
+      ) +
       theme_minimal()
+  })
+  
+  # ============================================================================
+  # Figure 2
+  # ============================================================================
+  output$fig_2 <- renderPlot({
+    plot_data <- col_scorecard_njac |> select(institution_name, .data[[input$pick_quantile]])
+    
+    # input$pick -> ALWAYS returns a string -> use .data[[input$pick]] to access the column
+    # .data[] -> returns 1 col data frame of column matching input string
+    # .data[[]] -> returns 1 col vector of column matching input string -> this is what x = needs to create the aesthetic
+    ggplot(plot_data, aes(x = .data[[input$pick_quantile]], y = fct_reorder(institution_name, .data[[input$pick_quantile]]))) +
+      geom_col() +
+      geom_vline(xintercept = median(plot_data[[input$pick_quantile]]), linetype = "dashed") +
+      labs(
+        title = "Net Price for Each Income Quantile",
+        subtitle = "Each bar is a schools yearly net price for the selected income quantile. The dashed line is the median for the quantile",
+        x = "School",
+        y = "Average Net Price",
+        caption = "Source: U.S. Department of Education, College Scorecard, 2025-26"
+      )+
+      theme_minimal()
+      
+    
   })
 }
 
