@@ -1,10 +1,10 @@
 library(tidyverse)
 totals <- read_csv("data/pitching_totals_11-2-2026.csv") |> select(-c(nickname, gf))
 
-bb_k <- totals |> select(school, Walks = bb, Strikeouts = so)
+totals <- totals |> select(school, Walks = bb, Strikeouts = so, `so/bb`)
 totals <- pivot_longer(
-  bb_k,
-  cols = c(Walks, Strikeouts),
+  totals,
+  cols = c(Walks, Strikeouts, `so/bb`),
   names_to = "stat",
   values_to = "value"
 )
