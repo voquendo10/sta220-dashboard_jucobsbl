@@ -32,10 +32,11 @@ ui <- fluidPage(
   # figure 1
   h3(strong("Figure 1: "), "What are the Strikeouts versus Walks?"),
   plotOutput(outputId = "fig_1"),
-  p("Each bar shows the raw count of strikeouts/walks per school. The best schools have lots of strikeouts and little walks, and vice versa."),
+  p("Each bar shows the raw count of strikeouts/walks per school. The best schools have lots of strikeouts and little walks, and vice versa. The schools are ordered by their Strikeout to Walk ratio (so/bb). This identifies the teams that strikeout batters without giving away free base runners. Higher ratio the better."),
   
   # figure 2
-  h3(strong("Figure 2: "),"What is their pitching philosophy?"),
+  h3(strong("Figure 2: "), "Work in Progress"),
+  plotOutput(outputId = "fig_2"),
   
   h2("Financial Data and Visualiations"),
   
@@ -71,9 +72,9 @@ server <- function(input, output, session) {
   # Figure 1
   # ============================================================================
   output$fig_1 <- renderPlot({
-    totals <- njac_totals |> select(-c(nickname, gf))
+    totals <- totals |> select(-c(nickname, gf))
     
-    bb_k <- totals |> select(school, Walks = bb, Strikeouts = so)
+    bb_k <- totals |> select(school, Walks = bb, Strikeouts = so, `so/bb`)
     
     totals <- pivot_longer(
       bb_k,
@@ -82,11 +83,11 @@ server <- function(input, output, session) {
       values_to = "value"
     )
     
-    ggplot(totals, aes(x = value, y = school, fill = stat)) +
+    ggplot(totals, aes(x = value, y = fct_reorder(school, `so/bb`), fill = stat)) +
       geom_col(position = "dodge", width = 0.7) +
       scale_fill_manual(name = "Statistic", values = c("Walks" = "grey35", "Strikeouts" = "darkgray")) +
       labs(
-        title = "Ramapo With the Most Strikeouts, Montclair State With the Least Walks",
+        title = "Ramapo With the Most Strikeouts, Montclair State With the Least Walks. Rowan with the best SO/BB Ratio",
         subtitle = "Each school with their total strikeouts and walks in 2026",
         x = "Walks and Strikeouts",
         y = "School",
@@ -98,13 +99,15 @@ server <- function(input, output, session) {
   # ============================================================================
   # Figure 2
   # ============================================================================
-  
+  output$fig_2 <- renderPlot({
+    
+  })
   
   # ============================================================================
   # Figure 3
   # ============================================================================
   output$fig_3 <- renderPlot({
-    plot_data <- col_scorecard_njac |> select(institution_name, .data[[input$pick_quantile]])
+    plot_data <- scorecard |> select(institution_name, .data[[input$pick_quantile]])
     
     # input$pick -> ALWAYS returns a string -> use .data[[input$pick]] to access the column
     # .data[] -> returns 1 col data frame of column matching input string
