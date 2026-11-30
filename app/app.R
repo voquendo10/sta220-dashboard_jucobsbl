@@ -3,10 +3,10 @@
 # ==============================================================================
 
 # un-comment install.packages() to download packages
-# install.packages(c("tidyverse","shiny"))
+# install.packages(c("tidyverse","shiny", "ggrepel"))
 library(tidyverse)
 library(shiny)
-library(bslib)
+library(ggrepel)
 
 # ==============================================================================
 # Importing Clean Data
@@ -35,8 +35,9 @@ ui <- fluidPage(
   p("Each bar shows the raw count of strikeouts/walks per school. The best schools have lots of strikeouts and little walks, and vice versa. The schools are ordered by their Strikeout to Walk ratio (so/bb). This identifies the teams that strikeout batters without giving away free base runners. Higher ratio the better."),
   
   # figure 2
-  h3(strong("Figure 2: "), "Work in Progress"),
+  h3(strong("Figure 2: "), "What is each schools pitching dominance?"),
   plotOutput(outputId = "fig_2"),
+  p("ERA vs. WHIP illustrates each program's ability to limit baserunners and prevent runs. Teams toward the bottom-left demonstrate stronger overall pitching performance, combining fewer baserunners allowed with lower earned run averages. Innings pitched also provide important context, as teams with greater workloads demonstrate their ability to sustain performance over more innings."),
   
   h2("Financial Data and Visualiations"),
   
@@ -72,12 +73,10 @@ server <- function(input, output, session) {
   # Figure 1
   # ============================================================================
   output$fig_1 <- renderPlot({
-    totals <- totals |> select(-c(nickname, gf))
-    
-    bb_k <- totals |> select(school, Walks = bb, Strikeouts = so, `so/bb`)
+    totals <- totals |> select(school, Walks = bb, Strikeouts = so, `so/bb`)
     
     totals <- pivot_longer(
-      bb_k,
+      totals,
       cols = c(Walks, Strikeouts),
       names_to = "stat",
       values_to = "value"
@@ -91,7 +90,7 @@ server <- function(input, output, session) {
         subtitle = "Each school with their total strikeouts and walks in 2026",
         x = "Walks and Strikeouts",
         y = "School",
-        caption = "Source: The Baseball Cube"
+        caption = "Source: The Baseball Cube, NJAC Pitching Totals 2026"
       ) +
       theme_minimal()
   })
@@ -100,7 +99,17 @@ server <- function(input, output, session) {
   # Figure 2
   # ============================================================================
   output$fig_2 <- renderPlot({
-    
+    ggplot(totals, aes(x = whip, y = era, label = school, size = ip)) +
+      geom_point() +
+      geom_text_repel(size = 5) +
+      labs(
+        title = "Kean, Montclair, Rowan Among the Best NJAC Pitching Programs",
+        subtitle = "Each point represents whip vs era, with the size indicating the amount of innings pitched",
+        x = "WHIP",
+        y = "ERA",
+        size = "Innings Pitched",
+        caption = "Source: The Baseball Cube, NJAC Pitching Totals 2026"
+      )
   })
   
   # ============================================================================
