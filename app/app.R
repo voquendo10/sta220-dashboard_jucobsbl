@@ -27,13 +27,20 @@ ui <- fluidPage(
   p(strong("The decision: "),
          "Which of the 10 NJAC Programs is the best fit"),
   
+  h2("Pitching Data and Visualiations"),
+  
   # figure 1
-  h3("Figure 1: What are the Strikeouts versus Walks?"),
+  h3(strong("Figure 1: "), "What are the Strikeouts versus Walks?"),
   plotOutput(outputId = "fig_1"),
   p("Each bar shows the raw count of strikeouts/walks per school. The best schools have lots of strikeouts and little walks, and vice versa."),
   
   # figure 2
-  h3("Figure 2: How much does a year cost?"),
+  h3(strong("Figure 2: "),"What is their pitching philosophy?"),
+  
+  h2("Financial Data and Visualiations"),
+  
+  # figure 3
+  h3(strong("Figure 3: "), "How much does a year cost?"),
   selectInput(
     inputId = "pick_quantile",
     label = "Your family's income:",
@@ -47,7 +54,7 @@ ui <- fluidPage(
     ),
     selected = "Any income (average)"
   ),
-  plotOutput(outputId = "fig_2"),
+  plotOutput(outputId = "fig_3"),
   p("Net price is the average cost of one year (tuition, fees, books, housing, and food) minus
     grants and scholarships. It counts first-year, full-time, in-state students who received
     federal financial aid. It is an average, so your own price will depend on your aid offer and
@@ -91,7 +98,12 @@ server <- function(input, output, session) {
   # ============================================================================
   # Figure 2
   # ============================================================================
-  output$fig_2 <- renderPlot({
+  
+  
+  # ============================================================================
+  # Figure 3
+  # ============================================================================
+  output$fig_3 <- renderPlot({
     plot_data <- col_scorecard_njac |> select(institution_name, .data[[input$pick_quantile]])
     
     # input$pick -> ALWAYS returns a string -> use .data[[input$pick]] to access the column
