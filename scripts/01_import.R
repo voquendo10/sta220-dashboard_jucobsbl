@@ -49,6 +49,8 @@ dim(njac_totals)
 names(njac_totals)
 summary(njac_totals)
 
+write_csv(njac_totals, "app/data/njac_totals.csv")
+
 
 
 # Import NJCAA Region 19 data --------------------------------------------------
