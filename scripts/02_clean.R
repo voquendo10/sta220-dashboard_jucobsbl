@@ -40,7 +40,7 @@ college_scorecard <- college_scorecard |>
     
     # Post-Graduation Earnings & ROI
     median_earn_1yr   = MD_EARN_WNE_1YR,  # Median annual earnings of working alumni 1 year after leaving the institution.
-    median_earn_5yr   = MD_EARN_WNE_5YR,  # Median annual earnings of working alumni 5 years after leaving the institution.
+    median_earn_5yr   = MD_EARN_WNE_5YR,  # Median annual earnings of working alumni 5 years after graduating.
     pct_earn_above_hs = GT_THRESHOLD_1YR  # Share of former students working full-time who earn more than the median wage of a high school graduate 1 year after leaving.
   )
 
