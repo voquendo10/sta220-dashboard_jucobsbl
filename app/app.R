@@ -7,6 +7,7 @@
 library(tidyverse)
 library(shiny)
 library(ggrepel)
+library(shinyWidgets)
 
 # ==============================================================================
 # Importing Clean Data
@@ -63,7 +64,16 @@ ui <- fluidPage(
     on whether you live at home."),
   
   # figure 4
-  h3(strong("Figure 4: "), "How much should I expect to earn after graduation?")
+  h3(strong("Figure 4: "), "How much should I expect to earn after graduation?"),
+  radioGroupButtons(
+    inputId = "pick_earn",
+    label = "Median Earn:",
+    choices = c("After 1 Year" = "median_earn_1yr", "After 5 Years" = "median_earn_5yr"),
+    selected = "median_earn_1yr",
+    justified = TRUE
+  ),
+  plotOutput(outputId = "fig_4"),
+  p("This scatter plot compares 8-year transfer graduation rates against post-graduation median earnings across 10 New Jersey public universities, with dashed lines marking the dataset median for each metric. Rather than multiplying completion rate and earnings into a single expected-value figure, plotting them separately shows both sides of a student's expected payoff at once—highlighting institutions in the top-right quadrant (such as The College of New Jersey, Rutgers-Camden, Rutgers-Newark, and Rowan) that combine above-median completion odds with strong graduate salaries, while distinguishing schools where high pay is offset by lower graduation rates.")
 )
 
 # input - list of inputs
@@ -74,21 +84,21 @@ server <- function(input, output, session) {
   # Figure 1
   # ============================================================================
   output$fig_1 <- renderPlot({
-    totals <- totals |> select(school, Walks = bb, Strikeouts = so, `so/bb`)
+    plot_data <- totals |> select(school, Walks = bb, Strikeouts = so, `so/bb`)
     
-    totals <- pivot_longer(
-      totals,
+    plot_data <- pivot_longer(
+      plot_data,
       cols = c(Walks, Strikeouts),
       names_to = "stat",
       values_to = "value"
     )
     
-    ggplot(totals, aes(x = value, y = fct_reorder(school, `so/bb`), fill = stat)) +
+    ggplot(plot_data, aes(x = value, y = fct_reorder(school, `so/bb`), fill = stat)) +
       geom_col(position = "dodge", width = 0.7) +
       scale_fill_manual(name = "Statistic", values = c("Walks" = "grey35", "Strikeouts" = "darkgray")) +
       labs(
         title = "Ramapo With the Most Strikeouts, Montclair State With the Least Walks. Rowan with the best SO/BB Ratio",
-        subtitle = "Each school with their total strikeouts and walks in 2026",
+        subtitle = "Each school with their total strikeouts and walks in 2026.",
         x = "Walks and Strikeouts",
         y = "School",
         caption = "Source: The Baseball Cube, NJAC Pitching Totals 2026"
@@ -118,12 +128,12 @@ server <- function(input, output, session) {
       ) +
       labs(
         title = "Kean, Montclair, Rowan Among the Best NJAC Pitching Programs",
-        subtitle = "Each point represents whip vs era, with the size indicating the amount of innings pitched",
+        subtitle = "Each point represents whip vs era, with the size indicating the amount of innings pitched.",
         x = "WHIP",
         y = "ERA",
         size = "Innings Pitched",
         caption = "Source: The Baseball Cube, NJAC Pitching Totals 2026"
-      )
+      ) + theme_minimal()
   })
   
   # ============================================================================
@@ -140,9 +150,9 @@ server <- function(input, output, session) {
       geom_vline(xintercept = median(plot_data[[input$pick_quantile]]), linetype = "dashed") +
       labs(
         title = "Net Price for Each Income Quantile",
-        subtitle = "Each bar is a schools yearly net price for the selected income quantile. The dashed line is the median for the quantile",
+        subtitle = "Each bar is a schools yearly net price for the selected income quantile. The dashed line is the median for the quantile.",
         x = "School",
-        y = "Average Net Price",
+        y = "Average Net Price ($)",
         caption = "Source: U.S. Department of Education, College Scorecard, 2025-26"
       )+
       theme_minimal()
@@ -151,10 +161,52 @@ server <- function(input, output, session) {
   })
   
   # ============================================================================
-  # Figure 3
+  # Figure 4
   # ============================================================================
   output$fig_4 <- renderPlot({
+    plot_data <- scorecard <- col_scorecard_njac |> select(
+      institution_name,
+      grad_rate_8yr,
+      median_earn_1yr,
+      median_earn_5yr
+    )
     
+    grad_median = median(scorecard$grad_rate_8yr)
+    median_earn_median = median(as.numeric(plot_data[[input$pick_earn]]))
+    
+    y_labels <- c(
+      "median_earn_5yr" = "Median Earnings 5 Years After Graduation ($)",
+      "median_earn_1yr" = "Median Earnings 1 Year After Graduation ($)"
+    )
+
+    ggplot(plot_data, aes(x = grad_rate_8yr, y = as.numeric(.data[[input$pick_earn]]), label = institution_name)) +
+      geom_point() +
+  geom_vline(xintercept = grad_median, linetype = "dashed") + 
+  geom_hline(yintercept = median_earn_median, linetype = "dashed") +
+  geom_text_repel(
+    nudge_y = ifelse(scorecard$institution_name == "Rowan University", 700,
+                     ifelse(scorecard$institution_name == "Montclair State University", -700, 0)),
+    nudge_x = ifelse(scorecard$institution_name == "Montclair State University", 0.008,
+                     ifelse(scorecard$institution_name == "Rutgers University-Newark", -0.006, 0)),
+    size = 5,
+    box.padding = 0.5,
+    point.padding = 0.4,
+    min.segment.length = 0,
+    segment.color = "grey50",
+    force = 2,
+    force_pull = 0.5,
+    max.overlaps = Inf,
+    seed = 42
+  ) +
+  labs(
+    title = "Rutgers and TCNJ Lead NJ Public Universities in Both Graduation Odds and Graduate Pay",
+    subtitle = "Each point represents a New Jersey public university; dashed lines mark the dataset medians for transfer graduation rate and graduate earnings.",
+    x = "Graduation Rate 8 Years After Entry",
+    y = y_labels[[input$pick_earn]],
+    caption = "Source: U.S. Department of Education, College Scorecard, 2025-26"
+  )
+
+
   })
 }
 
