@@ -60,9 +60,10 @@ ui <- fluidPage(
   p("Net price is the average cost of one year (tuition, fees, books, housing, and food) minus
     grants and scholarships. It counts first-year, full-time, in-state students who received
     federal financial aid. It is an average, so your own price will depend on your aid offer and
-    on whether you live at home.")
+    on whether you live at home."),
   
-  
+  # figure 4
+  h3(strong("Figure 4: "), "How much should I expect to earn after graduation?")
 )
 
 # input - list of inputs
@@ -99,9 +100,22 @@ server <- function(input, output, session) {
   # Figure 2
   # ============================================================================
   output$fig_2 <- renderPlot({
-    ggplot(totals, aes(x = whip, y = era, label = school, size = ip)) +
-      geom_point() +
-      geom_text_repel(size = 5) +
+    nudge_y_vals <- ifelse(totals$school == "Kean", 0.08 * diff(range(totals$era, na.rm = TRUE)), 0)
+    
+    ggplot(totals, aes(x = whip, y = era, label = school)) +
+      geom_point(aes(size = ip)) +
+      geom_text_repel(
+        size = 5,
+        nudge_y = nudge_y_vals,     # Pushes ONLY Kean straight up into open space
+        box.padding = 0.6,
+        point.padding = 0.5,
+        min.segment.length = 0,
+        segment.color = "grey50",
+        force = 3,
+        force_pull = 0.5,
+        max.overlaps = Inf,
+        seed = 42
+      ) +
       labs(
         title = "Kean, Montclair, Rowan Among the Best NJAC Pitching Programs",
         subtitle = "Each point represents whip vs era, with the size indicating the amount of innings pitched",
@@ -133,6 +147,13 @@ server <- function(input, output, session) {
       )+
       theme_minimal()
       
+    
+  })
+  
+  # ============================================================================
+  # Figure 3
+  # ============================================================================
+  output$fig_4 <- renderPlot({
     
   })
 }
