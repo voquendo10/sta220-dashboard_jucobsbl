@@ -36,7 +36,7 @@ college_scorecard <- college_scorecard |>
     # Retention & Graduation Outcomes
     retention_rate_ft = RET_FT4_POOLED,   # Percentage of first-time, full-time bachelor's degree-seeking freshmen who return to the school for their sophomore year.
     grad_rate_6yr     = C150_4_POOLED,    # Percentage of first-time, full-time undergraduate students who complete their degree within 6 years (150% of standard time).
-    grad_rate_8yr     = OMAWDP8_FTFT,     # Percentage of undergraduate students who complete their degree within 8 years, accounting for transfers and part-time students.
+    grad_rate_8yr     = OMAWDP8_FTNFT_POOLED,     # Percentage of full-time, non-first-time (transfer) students who graduated within 8 years of entry, pooled across a rolling 2-year window (or 4 years for smaller cohorts).
     
     # Post-Graduation Earnings & ROI
     median_earn_1yr   = MD_EARN_WNE_1YR,  # Median annual earnings of working alumni 1 year after leaving the institution.
