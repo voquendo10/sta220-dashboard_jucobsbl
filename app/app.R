@@ -84,12 +84,24 @@ ui <- fluidPage(
     selected = "era",
     justified = TRUE
   ),
-  plotOutput(outputId = "fig_1"),
+  card(
+    class = "shadow-lg rounded-3 border-0",
+    
+    card_body(
+      plotOutput("fig_1")
+    )
+  ),
   p("Switching between per-inning rates levels the playing field across different team workloads, highlighting how top staffs pair run prevention with strong strikeout-to-walk control. Lower values indicate better performance for ERA, WHIP, and Walk Rate, while higher values are better for Strikeout Rate."),
   
   # figure 2
   h3(strong("02 | Which Staffs Limit Contact vs. Prevent the Long Ball?")),
-  plotOutput(outputId = "fig_2"),
+  card(
+    class = "shadow-lg rounded-3 border-0",
+    
+    card_body(
+      plotOutput("fig_2")
+    )
+  ),
   p("While Figure 1 captures overall run prevention and command, this chart reveals how teams give up damage when batters put the ball in play. Look at Kean, Rowan, and Montclair State—the three best pitching staffs in the conference—sitting together in the top-left quadrant with very low hit rates but slightly above-average home runs. Because they pound the strike zone, strike out batters, and rarely walk anyone (small dots), attacking hitters occasionally leads to a solo home run—which rarely hurts you when nobody is on base. Conversely, teams like TCNJ sit in the bottom-left quadrant alongside Ramapo because they keep the ball in the park, yet their overall pitching lags behind because high walk rates (larger dots) put tons of runners on base for free before a single hit even happens. Meanwhile, teams in the top-right like New Jersey City struggle across the board, compounding high hit and home run totals with frequent walks."),
   
   # ----------------------------------------------------------------------------
@@ -111,7 +123,13 @@ ui <- fluidPage(
     ),
     selected = "Any income (average)"
   ),
-  plotOutput(outputId = "fig_3"),
+  card(
+    class = "shadow-lg rounded-3 border-0",
+    
+    card_body(
+      plotOutput("fig_3")
+    )
+  ),
   p("Net price is the average cost of one year (tuition, fees, books, housing, and food) minus
     grants and scholarships. It counts first-year, full-time, in-state students who received
     federal financial aid. It is an average, so your own price will depend on your aid offer and
@@ -126,7 +144,13 @@ ui <- fluidPage(
     selected = "median_earn_1yr",
     justified = TRUE
   ),
-  plotOutput(outputId = "fig_4"),
+  card(
+    class = "shadow-lg rounded-3 border-0",
+    
+    card_body(
+      plotOutput("fig_4")
+    )
+  ),
   p("This scatter plot compares 8-year transfer graduation rates against post-graduation median earnings across 10 New Jersey public universities, with dashed lines marking the dataset median for each metric. Rather than multiplying completion rate and earnings into a single expected-value figure, plotting them separately shows both sides of a student's expected payoff at once—highlighting institutions in the top-right quadrant (such as TCNJ, Rutgers-Camden, Rutgers-Newark, and Rowan) that combine above-median completion odds with strong graduate salaries, while distinguishing schools where high pay is offset by lower graduation rates."),
   
   # ----------------------------------------------------------------------------
