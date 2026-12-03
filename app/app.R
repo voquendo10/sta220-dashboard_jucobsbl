@@ -8,6 +8,7 @@ library(tidyverse)
 library(shiny)
 library(ggrepel)
 library(shinyWidgets)
+library(bslib)
 
 # ==============================================================================
 # Importing Clean Data
@@ -24,6 +25,12 @@ scorecard <- read_csv("data/col_scorecard_njac.csv")
 ui <- fluidPage(
   
   titlePanel("Which NJAC Baseball Program Should a JUCO Transfer Pick?"),
+  theme = bs_theme(
+    primary = "#2878A5",
+    secondary = "#142B45",
+    bg = "#F4F7FA",
+    fg = "#142B45"
+  ),
   p(strong("Who this is for: "),
          "For a pitcher wanting to transfer to a New Jersey Athletic Conference (NJAC) program"),
   p(strong("The decision: "),
