@@ -31,19 +31,31 @@ ui <- fluidPage(
   h2("Pitching Data and Visualiations"),
   
   # figure 1
-  h3(strong("Figure 1: "), "What are the Strikeouts versus Walks?"),
+  h3(strong("Figure 1: "), "Which NJAC Programs Have the Most Dominant Pitching?"),
+  radioGroupButtons(
+    inputId = "pick_total",
+    label = "Select Metric:",
+    choices = c(
+      "ERA" = "era",
+      "WHIP" = "whip",
+      "Strikeout Rate (K/9)" = "so9",
+      "Walk Rate (BB/9)" = "bb9"
+    ),
+    selected = "era",
+    justified = TRUE
+  ),
   plotOutput(outputId = "fig_1"),
-  p("Each bar shows the raw count of strikeouts/walks per school. The best schools have lots of strikeouts and little walks, and vice versa. The schools are ordered by their Strikeout to Walk ratio (so/bb). This identifies the teams that strikeout batters without giving away free base runners. Higher ratio the better."),
+  p("Switching between per-inning rates levels the playing field across different team workloads, highlighting how top staffs pair run prevention with strong strikeout-to-walk control. Lower values indicate better performance for ERA, WHIP, and Walk Rate, while higher values are better for Strikeout Rate."),
   
   # figure 2
-  h3(strong("Figure 2: "), "What is each schools pitching dominance?"),
+  h3(strong("Figure 2: "), "What Are the Strikeouts versus Walks?"),
   plotOutput(outputId = "fig_2"),
-  p("ERA vs. WHIP illustrates each program's ability to limit baserunners and prevent runs. Teams toward the bottom-left demonstrate stronger overall pitching performance, combining fewer baserunners allowed with lower earned run averages. Innings pitched also provide important context, as teams with greater workloads demonstrate their ability to sustain performance over more innings."),
+  p("Each bar shows the raw count of strikeouts/walks per school. The best schools have lots of strikeouts and little walks, and vice versa. The schools are ordered by their Strikeout to Walk ratio (so/bb). This identifies the teams that strikeout batters without giving away free base runners. Higher ratio the better."),
   
   h2("Financial Data and Visualiations"),
   
   # figure 3
-  h3(strong("Figure 3: "), "How much does a year cost?"),
+  h3(strong("Figure 3: "), "How Much Does a Year Cost?"),
   selectInput(
     inputId = "pick_quantile",
     label = "Your family's income:",
@@ -64,7 +76,7 @@ ui <- fluidPage(
     on whether you live at home."),
   
   # figure 4
-  h3(strong("Figure 4: "), "How much should I expect to earn after graduation?"),
+  h3(strong("Figure 4: "), "How Much Should I Expect to Earn After Graduation?"),
   radioGroupButtons(
     inputId = "pick_earn",
     label = "Median Earn:",
@@ -84,6 +96,37 @@ server <- function(input, output, session) {
   # Figure 1
   # ============================================================================
   output$fig_1 <- renderPlot({
+    plot_data <- totals |> select(
+      school,
+      era,
+      whip,
+      so9,
+      bb9
+    )
+    
+    x_labels <- c(
+      "era" = "Earned Run Average (ERA)",
+      "whip" = "Walks and Hits per Inning Pitched (WHIP)",
+      "so9" = "Strikeouts per 9 Innings (K/9)",
+      "bb9" = "Walks per 9 Innings (BB/9)"
+    )
+    
+    ggplot(plot_data, aes(x = .data[[input$pick_total]], y = school)) +
+      geom_col() +
+      labs(
+        title = "Kean, Montclair State, and Rowan Lead NJAC Pitching Across Key Metrics",
+        subtitle = "One bar represents a school and its metric.",
+        x = x_labels[[input$pick_total]],
+        y = "", # omit the y-axis label, it is self explanatory
+        caption = "Source: The Baseball Cube, NJAC Pitching Totals 2026"
+      ) +
+      theme_minimal()
+  })
+  
+  # ============================================================================
+  # Figure 2
+  # ============================================================================
+  output$fig_2 <- renderPlot({
     plot_data <- totals |> select(school, Walks = bb, Strikeouts = so, `so/bb`)
     
     plot_data <- pivot_longer(
@@ -104,36 +147,6 @@ server <- function(input, output, session) {
         caption = "Source: The Baseball Cube, NJAC Pitching Totals 2026"
       ) +
       theme_minimal()
-  })
-  
-  # ============================================================================
-  # Figure 2
-  # ============================================================================
-  output$fig_2 <- renderPlot({
-    nudge_y_vals <- ifelse(totals$school == "Kean", 0.08 * diff(range(totals$era, na.rm = TRUE)), 0)
-    
-    ggplot(totals, aes(x = whip, y = era, label = school)) +
-      geom_point(aes(size = ip)) +
-      geom_text_repel(
-        size = 5,
-        nudge_y = nudge_y_vals,     # Pushes ONLY Kean straight up into open space
-        box.padding = 0.6,
-        point.padding = 0.5,
-        min.segment.length = 0,
-        segment.color = "grey50",
-        force = 3,
-        force_pull = 0.5,
-        max.overlaps = Inf,
-        seed = 42
-      ) +
-      labs(
-        title = "Kean, Montclair, Rowan Among the Best NJAC Pitching Programs",
-        subtitle = "Each point represents whip vs era, with the size indicating the amount of innings pitched.",
-        x = "WHIP",
-        y = "ERA",
-        size = "Innings Pitched",
-        caption = "Source: The Baseball Cube, NJAC Pitching Totals 2026"
-      ) + theme_minimal()
   })
   
   # ============================================================================
@@ -164,7 +177,7 @@ server <- function(input, output, session) {
   # Figure 4
   # ============================================================================
   output$fig_4 <- renderPlot({
-    plot_data <- scorecard <- col_scorecard_njac |> select(
+    plot_data <- scorecard |> select(
       institution_name,
       grad_rate_8yr,
       median_earn_1yr,
@@ -204,12 +217,12 @@ server <- function(input, output, session) {
     x = "Graduation Rate 8 Years After Entry",
     y = y_labels[[input$pick_earn]],
     caption = "Source: U.S. Department of Education, College Scorecard, 2025-26"
-  )
+  ) +
+  theme_minimal()
 
 
   })
 }
-
 
 # ==============================================================================
 # Run the App
