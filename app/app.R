@@ -22,11 +22,14 @@ scorecard <- read_csv("data/col_scorecard_njac.csv")
 # creates the user interface
 # fluidPage is a container, allows resizing of the window
 ui <- fluidPage(
+  
   titlePanel("Which NJAC Baseball Program Should a JUCO Transfer Pick?"),
   p(strong("Who this is for: "),
          "For a pitcher wanting to transfer to a New Jersey Athletic Conference (NJAC) program"),
   p(strong("The decision: "),
          "Which of the 10 NJAC Programs is the best fit"),
+  
+  # ----------------------------------------------------------------------------
   
   h2("Pitching Data and Visualizations"),
   
@@ -51,6 +54,8 @@ ui <- fluidPage(
   h3(strong("Figure 2: "), "Which Staffs Limit Contact vs. Prevent the Long Ball?"),
   plotOutput(outputId = "fig_2"),
   p("While Figure 1 captures overall run prevention and command, this chart reveals how teams give up damage when batters put the ball in play. Look at Kean, Rowan, and Montclair State—the three best pitching staffs in the conference—sitting together in the top-left quadrant with very low hit rates but slightly above-average home runs. Because they pound the strike zone, strike out batters, and rarely walk anyone (small dots), attacking hitters occasionally leads to a solo home run—which rarely hurts you when nobody is on base. Conversely, teams like TCNJ sit in the bottom-left quadrant alongside Ramapo because they keep the ball in the park, yet their overall pitching lags behind because high walk rates (larger dots) put tons of runners on base for free before a single hit even happens. Meanwhile, teams in the top-right like New Jersey City struggle across the board, compounding high hit and home run totals with frequent walks."),
+  
+  # ----------------------------------------------------------------------------
   
   h2("Financial Data and Visualizations"),
   
@@ -87,6 +92,8 @@ ui <- fluidPage(
   plotOutput(outputId = "fig_4"),
   p("This scatter plot compares 8-year transfer graduation rates against post-graduation median earnings across 10 New Jersey public universities, with dashed lines marking the dataset median for each metric. Rather than multiplying completion rate and earnings into a single expected-value figure, plotting them separately shows both sides of a student's expected payoff at once—highlighting institutions in the top-right quadrant (such as TCNJ, Rutgers-Camden, Rutgers-Newark, and Rowan) that combine above-median completion odds with strong graduate salaries, while distinguishing schools where high pay is offset by lower graduation rates."),
   
+  # ----------------------------------------------------------------------------
+  
   # What this cant tell you
   h3(strong("What This Dashboard Cannot Tell You")),
   p("While this dashboard compares NJAC programs across pitching performance, college costs, and post-graduation outcomes, numbers alone cannot capture the full picture of choosing a school or a baseball program:"),
@@ -95,7 +102,7 @@ ui <- fluidPage(
     tags$li(strong("Playing Time, Development, and Culture:"), "Team-level metrics say nothing about individual opportunity. A deep, top-ranked staff may offer fewer innings to a newcomer than a rebuilding one, and statistics cannot measure coaching quality, clubhouse culture, or teammate relationships."),
     tags$li(strong("Your True Out-of-Pocket Cost:"), "College Scorecard net price figures only track full-time, first-time, in-state students who received federal Title IV aid. They exclude transfer students, part-time students, non-aid/merit-only students, and out-of-state tuition, and use fixed nominal income brackets rather than inflation-adjusted tiers—meaning an individual financial aid offer can differ substantially."),
     tags$li(strong("Transfer Outcomes and Non-Traditional Students:"), "Standard completion metrics often miss part-time or spring entrants and can misclassify students who transfer out and graduate elsewhere as dropouts if schools do not report transfer-out outcomes. Even where transfer-specific completion rates are tracked, cohorts vary widely across institutions."),
-    tags$li(strong("Major-Specific Pay and Graduate School:"), "Median earnings only cover federally aided students who are working and not enrolled in graduate school—meaning students pursuing advanced degrees (such as medical, law, or master's programs) are excluded during those years. Furthermore, school-wide medians mask huge pay gaps across majors (which often vary more within a single university than between different universities) and include slight statistical privacy noise added by the IRS.")
+    tags$li(strong("Major-Specific Pay and Graduate School:"), "Median earnings only cover federally aided students who are working and not enrolled in graduate school—meaning students pursuing advanced degrees (such as medical, law, or master's programs) are excluded during those years. Furthermore, school-wide medians mask huge pay gaps across majors (which often vary more within a single university than between different universities).")
   )
 )
 
@@ -104,6 +111,7 @@ server <- function(input, output, session) {
   # Figure 1
   # ============================================================================
   output$fig_1 <- renderPlot({
+    
     plot_data <- totals |> select(
       school,
       era,
@@ -112,6 +120,7 @@ server <- function(input, output, session) {
       bb9
     )
     
+    # dynamic labels to change with the visual changing
     x_labels <- c(
       "era" = "Earned Run Average (ERA)",
       "whip" = "Walks and Hits per Inning Pitched (WHIP)",
@@ -119,6 +128,7 @@ server <- function(input, output, session) {
       "bb9" = "Walks per 9 Innings (BB/9)"
     )
     
+    # sort era, whip, bb/9 opposite of so9, so so9 values are descending and rest are ascending
     sort_val <- if (input$pick_total == "so9") plot_data[[input$pick_total]] else -plot_data[[input$pick_total]]
     
     ggplot(plot_data, aes(x = .data[[input$pick_total]], y = reorder(school, sort_val))) +
@@ -131,14 +141,17 @@ server <- function(input, output, session) {
         caption = "Source: The Baseball Cube, NJAC Pitching Totals 2026"
       ) +
       theme_minimal()
+    
   })
   
   # ============================================================================
   # Figure 2
   # ============================================================================
   output$fig_2 <- renderPlot({
+    
     plot_data <- totals |> select(school, h9, hr9, bb9)
     
+    # average benchmarks
     h9_avg <- mean(plot_data$h9, na.rm = TRUE)
     hr9_avg <- mean(plot_data$hr9, na.rm = TRUE)
     
@@ -166,17 +179,16 @@ server <- function(input, output, session) {
         caption = "Source: The Baseball Cube, NJAC Pitching Totals 2026"
       ) +
       theme_minimal()
+    
   })
   
   # ============================================================================
   # Figure 3
   # ============================================================================
   output$fig_3 <- renderPlot({
+    
     plot_data <- scorecard |> select(institution_name, .data[[input$pick_quantile]])
     
-    # input$pick -> ALWAYS returns a string -> use .data[[input$pick]] to access the column
-    # .data[] -> returns 1 col data frame of column matching input string
-    # .data[[]] -> returns 1 col vector of column matching input string -> this is what x = needs to create the aesthetic
     ggplot(plot_data, aes(x = .data[[input$pick_quantile]], y = fct_reorder(institution_name, .data[[input$pick_quantile]]))) +
       geom_col() +
       geom_vline(xintercept = median(plot_data[[input$pick_quantile]]), linetype = "dashed") +
@@ -186,16 +198,16 @@ server <- function(input, output, session) {
         x = "Average Net Price ($)",
         y = "School",
         caption = "Source: U.S. Department of Education, College Scorecard, 2025-26"
-      )+
+      ) +
       theme_minimal()
       
-    
   })
   
   # ============================================================================
   # Figure 4
   # ============================================================================
   output$fig_4 <- renderPlot({
+    
     plot_data <- scorecard |> select(
       institution_name,
       grad_rate_8yr,
@@ -203,9 +215,11 @@ server <- function(input, output, session) {
       median_earn_5yr
     )
     
+    # median benchmarks
     grad_median = median(scorecard$grad_rate_8yr)
     median_earn_median = median(as.numeric(plot_data[[input$pick_earn]]))
     
+    # dynamic labels to change with the visual changing
     y_labels <- c(
       "median_earn_5yr" = "Median Earnings 5 Years After Graduation ($)",
       "median_earn_1yr" = "Median Earnings 1 Year After Graduation ($)"
@@ -213,32 +227,31 @@ server <- function(input, output, session) {
 
     ggplot(plot_data, aes(x = grad_rate_8yr, y = as.numeric(.data[[input$pick_earn]]), label = institution_name)) +
       geom_point() +
-  geom_vline(xintercept = grad_median, linetype = "dashed") + 
-  geom_hline(yintercept = median_earn_median, linetype = "dashed") +
-  geom_text_repel(
-    nudge_y = ifelse(scorecard$institution_name == "Rowan University", 700,
-                     ifelse(scorecard$institution_name == "Montclair State University", -700, 0)),
-    nudge_x = ifelse(scorecard$institution_name == "Montclair State University", 0.008,
-                     ifelse(scorecard$institution_name == "Rutgers University-Newark", -0.006, 0)),
-    size = 5,
-    box.padding = 0.5,
-    point.padding = 0.4,
-    min.segment.length = 0,
-    segment.color = "grey50",
-    force = 2,
-    force_pull = 0.5,
-    max.overlaps = Inf,
-    seed = 42
-  ) +
-  labs(
-    title = "Rutgers and TCNJ Lead NJ Public Universities in Both Graduation Odds and Graduate Pay",
-    subtitle = "Each point represents a New Jersey public university; dashed lines mark the dataset medians for transfer graduation rate and graduate earnings.",
-    x = "Graduation Rate 8 Years After Entry",
-    y = y_labels[[input$pick_earn]],
-    caption = "Source: U.S. Department of Education, College Scorecard, 2025-26"
-  ) +
-  theme_minimal()
-
+      geom_vline(xintercept = grad_median, linetype = "dashed") + 
+      geom_hline(yintercept = median_earn_median, linetype = "dashed") +
+      geom_text_repel(
+        nudge_y = ifelse(scorecard$institution_name == "Rowan University", 700,
+                         ifelse(scorecard$institution_name == "Montclair State University", -700, 0)),
+        nudge_x = ifelse(scorecard$institution_name == "Montclair State University", 0.008,
+                         ifelse(scorecard$institution_name == "Rutgers University-Newark", -0.006, 0)),
+        size = 5,
+        box.padding = 0.5,
+        point.padding = 0.4,
+        min.segment.length = 0,
+        segment.color = "grey50",
+        force = 2,
+        force_pull = 0.5,
+        max.overlaps = Inf,
+        seed = 42
+      ) +
+      labs(
+        title = "Rutgers and TCNJ Lead NJ Public Universities in Both Graduation Odds and Graduate Pay",
+        subtitle = "Each point represents a New Jersey public university; dashed lines mark the dataset medians for transfer graduation rate and graduate earnings.",
+        x = "Graduation Rate 8 Years After Entry",
+        y = y_labels[[input$pick_earn]],
+        caption = "Source: U.S. Department of Education, College Scorecard, 2025-26"
+      ) +
+      theme_minimal()
 
   })
 }
