@@ -2,8 +2,20 @@
 # Narrowing College Scorecard
 # ==============================================================================
 
-# select necessary columns =============================
-college_scorecard <- college_scorecard |>
+njac <- c(
+  "The College of New Jersey",
+  "Rowan University",
+  "Kean University",
+  "Montclair State University",
+  "Ramapo College of New Jersey",
+  "Rutgers University-Camden",
+  "Rutgers University-Newark",
+  "Stockton University",
+  "William Paterson University of New Jersey",
+  "New Jersey City University"
+)
+
+col_scorecard_njac <- college_scorecard |>
   select(
     # Institutional Context
     unit_id           = UNITID,         # The unique 6-digit federal identification number assigned to each postsecondary institution in IPEDS.
@@ -42,130 +54,8 @@ college_scorecard <- college_scorecard |>
     median_earn_1yr   = MD_EARN_WNE_1YR,  # Median annual earnings of working alumni 1 year after leaving the institution.
     median_earn_5yr   = MD_EARN_WNE_5YR,  # Median annual earnings of working alumni 5 years after graduating.
     pct_earn_above_hs = GT_THRESHOLD_1YR  # Share of former students working full-time who earn more than the median wage of a high school graduate 1 year after leaving.
-  )
-
-# check names
-names(college_scorecard)
-
-# filter only NJAC schools
-njac <- c(
-  "The College of New Jersey",
-  "Rowan University",
-  "Kean University",
-  "Montclair State University",
-  "Ramapo College of New Jersey",
-  "Rutgers University-Camden",
-  "Rutgers University-Newark",
-  "Stockton University",
-  "William Paterson University of New Jersey",
-  "New Jersey City University"
-)
-col_scorecard_njac <- college_scorecard |> filter(institution_name %in% njac)
+  ) |> 
+  filter(institution_name %in% njac)
 
 write_csv(col_scorecard_njac, "app/data/col_scorecard_njac.csv")
 
-
-# ==============================================================================
-# Join Individual Player Data Sets
-# ==============================================================================
-
-# === check 1 - key verification ===
-names(ncaa_info)
-names(ncaa_stats)
-
-# must both be 0 in order for athlete_id to be a key
-ncaa_info |> count(athlete_id) |> filter(n > 1)  # returns 0 - athlete_id is a key!
-ncaa_stats |> count(athlete_id) |> filter(n > 1) # returns 0 - athlete_id is a key!
-
-# === check 2 - anti joins ===
-ncaa_info |> anti_join(ncaa_stats, join_by(athlete_id)) # returns 18 - on the roster, but no stats (injured, doesn't meet grade requirements, etc.)
-ncaa_stats |> anti_join(ncaa_info, join_by(athlete_id)) # returns 27,327 - pitcher_info table is only NJAC players, all 27,327 players are outside the NJAC!
-
-# === left join stats (right table) to info (left table) by athlete_id ===
-# expect 161 rows, 45 columns (some columns will repeat (col.x, col.y))
-ncaa <- ncaa_info |>
-  left_join(ncaa_stats, by = "athlete_id", suffix = c("_info", "_stats"))
-
-# three checks
-dim(ncaa)
-names(ncaa)
-summary(ncaa)
-
-# deselect certain columns
-ncaa <- ncaa |>
-  select(
-    -c(
-      first_name_stats,
-      last_name_stats,
-      sport,
-      athletic_year,
-      gender,
-      hometown_raw,
-      hometown_city,
-      hometown_state,
-      origin,
-      high_school,
-      high_school_is_academy,
-      source_url
-    )
-  )
-
-write_csv(ncaa, "app/data/ncaa.csv")
-
-# ==============================================================================
-# Combine Region 19 NJCAA Data (Only keeping last year (transfer year) in JUCO)
-# ==============================================================================
-
-njcaa_24 <- njcaa_24 |>
-  mutate(
-    clean_name = str_to_lower(player) |> str_squish() |> str_remove_all("\\."),
-    .before = 1
-  )
-
-njcaa_25 <- njcaa_25 |>
-  mutate(
-    clean_name = str_to_lower(player) |> str_squish() |> str_remove_all("\\."),
-    .before = 1
-  )
-
-njcaa_24_25 <- bind_rows(njcaa_25, njcaa_24) |> distinct(clean_name, .keep_all = TRUE)
-
-# three checks
-dim(njcaa_24_25)
-names(njcaa_24_25)
-summary(njcaa_24_25)
-
-write_csv(njcaa_24_25, "app/data/njcaa_24_25.csv")
-
-
-
-# ==============================================================================
-# Join NJCAA and NCAA to Find Transfers
-# ==============================================================================
-
-# create prep table with clean player names
-ncaa <- ncaa |>
-  mutate(
-    clean_name = paste(first_name_info, last_name_info) |>
-      str_to_lower() |>
-      str_squish() |>
-      str_remove_all("\\."),
-    .before = 1
-  )
-
-# anti_joins
-# === check 2 - anti joins ===
-njcaa_24_25 |> anti_join(ncaa, join_by(clean_name)) # did not transfer to NCAA for '26 OR maybe
-                                                    # 24 -> 25 transfer & not active for 26
-ncaa |> anti_join(njcaa_24_25, join_by(clean_name)) # same as before, not a transfer for 26
-
-# join prep tables to find transfers
-transfers <- njcaa_24_25 |> inner_join(ncaa, by = "clean_name", suffix = c("_juco", "_ncaa"))
-
-# shows players who are listed more than once. players with 2 occurences played 2 juco seasons. both seasons are being matched to their transfer
-# players with 4 occurences are listed playing for 2 different ncaa teams in 2026
-transfers |> count(clean_name) |> filter(n > 1)
-
-# TRANSFERS DATA IS BAD DATA!!!!!
-# some njcaa players are matched with multiple different ncaa players (collin williams)
-# some njcaa players are matched with different ncaa player with the same name (ryan miller)
