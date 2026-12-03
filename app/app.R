@@ -48,9 +48,9 @@ ui <- fluidPage(
   p("Switching between per-inning rates levels the playing field across different team workloads, highlighting how top staffs pair run prevention with strong strikeout-to-walk control. Lower values indicate better performance for ERA, WHIP, and Walk Rate, while higher values are better for Strikeout Rate."),
   
   # figure 2
-  h3(strong("Figure 2: "), "What Are the Strikeouts versus Walks?"),
+  h3(strong("Figure 2: "), "Which Staffs Limit Contact vs. Prevent the Long Ball?"),
   plotOutput(outputId = "fig_2"),
-  p("Each bar shows the raw count of strikeouts/walks per school. The best schools have lots of strikeouts and little walks, and vice versa. The schools are ordered by their Strikeout to Walk ratio (so/bb). This identifies the teams that strikeout batters without giving away free base runners. Higher ratio the better."),
+  p("While Figure 1 captures overall run prevention and command, this chart reveals how teams give up damage when batters put the ball in play. Look at Kean, Rowan, and Montclair State—the three best pitching staffs in the conference—sitting together in the top-left quadrant with very low hit rates but slightly above-average home runs. Because they pound the strike zone, strike out batters, and rarely walk anyone (small dots), attacking hitters occasionally leads to a solo home run—which rarely hurts you when nobody is on base. Conversely, teams like TCNJ sit in the bottom-left quadrant alongside Ramapo because they keep the ball in the park, yet their overall pitching lags behind because high walk rates (larger dots) put tons of runners on base for free before a single hit even happens. Meanwhile, teams in the top-right like New Jersey City struggle across the board, compounding high hit and home run totals with frequent walks."),
   
   h2("Financial Data and Visualiations"),
   
@@ -76,7 +76,7 @@ ui <- fluidPage(
     on whether you live at home."),
   
   # figure 4
-  h3(strong("Figure 4: "), "How Much Should I Expect to Earn After Graduation?"),
+  h3(strong("Figure 4: "), "How Do Graduation Odds and Post-College Earnings Compare?"),
   radioGroupButtons(
     inputId = "pick_earn",
     label = "Median Earn:",
@@ -85,7 +85,7 @@ ui <- fluidPage(
     justified = TRUE
   ),
   plotOutput(outputId = "fig_4"),
-  p("This scatter plot compares 8-year transfer graduation rates against post-graduation median earnings across 10 New Jersey public universities, with dashed lines marking the dataset median for each metric. Rather than multiplying completion rate and earnings into a single expected-value figure, plotting them separately shows both sides of a student's expected payoff at once—highlighting institutions in the top-right quadrant (such as The College of New Jersey, Rutgers-Camden, Rutgers-Newark, and Rowan) that combine above-median completion odds with strong graduate salaries, while distinguishing schools where high pay is offset by lower graduation rates.")
+  p("This scatter plot compares 8-year transfer graduation rates against post-graduation median earnings across 10 New Jersey public universities, with dashed lines marking the dataset median for each metric. Rather than multiplying completion rate and earnings into a single expected-value figure, plotting them separately shows both sides of a student's expected payoff at once—highlighting institutions in the top-right quadrant (such as TCNJ, Rutgers-Camden, Rutgers-Newark, and Rowan) that combine above-median completion odds with strong graduate salaries, while distinguishing schools where high pay is offset by lower graduation rates.")
 )
 
 # input - list of inputs
@@ -127,23 +127,32 @@ server <- function(input, output, session) {
   # Figure 2
   # ============================================================================
   output$fig_2 <- renderPlot({
-    plot_data <- totals |> select(school, Walks = bb, Strikeouts = so, `so/bb`)
+    plot_data <- totals |> select(school, h9, hr9, bb9)
     
-    plot_data <- pivot_longer(
-      plot_data,
-      cols = c(Walks, Strikeouts),
-      names_to = "stat",
-      values_to = "value"
-    )
+    h9_avg <- mean(plot_data$h9, na.rm = TRUE)
+    hr9_avg <- mean(plot_data$hr9, na.rm = TRUE)
     
-    ggplot(plot_data, aes(x = value, y = fct_reorder(school, `so/bb`), fill = stat)) +
-      geom_col(position = "dodge", width = 0.7) +
-      scale_fill_manual(name = "Statistic", values = c("Walks" = "grey35", "Strikeouts" = "darkgray")) +
+    ggplot(plot_data, aes(x = h9, y = hr9, size = bb9, label = school)) +
+      geom_point() +
+      geom_text_repel(
+        size = 5,
+        box.padding = 0.5,
+        point.padding = 0.4,
+        min.segment.length = 0,
+        segment.color = "grey50",
+        force = 2,
+        force_pull = 0.5,
+        max.overlaps = Inf,
+        seed = 42
+      ) +
+      geom_vline(xintercept = h9_avg, linetype = "dashed") +
+      geom_hline(yintercept = hr9_avg, linetype= "dashed") +
       labs(
-        title = "Ramapo With the Most Strikeouts, Montclair State With the Least Walks. Rowan with the best SO/BB Ratio",
-        subtitle = "Each school with their total strikeouts and walks in 2026.",
-        x = "Walks and Strikeouts",
-        y = "School",
+        title = "Ramapo Dominates Contact Suppression, While Top Staffs Limit Both Hits and Walks",
+        subtitle = "Each dot represents an NJAC team's hits per 9 innings (H/9) vs. home runs per 9 innings (HR/9) in 2026, sized by walks per 9 innings (BB/9); dashed lines indicate conference averages.",
+        x = "Hits Allowed per 9 Innings (H/9)",
+        y = "Home Runs Allowed per 9 Innings (HR/9)",
+        size = "Walks per 9 Innings (BB/9)",
         caption = "Source: The Baseball Cube, NJAC Pitching Totals 2026"
       ) +
       theme_minimal()
