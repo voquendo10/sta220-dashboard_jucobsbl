@@ -119,7 +119,9 @@ server <- function(input, output, session) {
       "bb9" = "Walks per 9 Innings (BB/9)"
     )
     
-    ggplot(plot_data, aes(x = .data[[input$pick_total]], y = school)) +
+    sort_val <- if (input$pick_total == "so9") plot_data[[input$pick_total]] else -plot_data[[input$pick_total]]
+    
+    ggplot(plot_data, aes(x = .data[[input$pick_total]], y = reorder(school, sort_val))) +
       geom_col() +
       labs(
         title = "Kean, Montclair State, and Rowan Lead NJAC Pitching Across Key Metrics",
