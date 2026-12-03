@@ -28,7 +28,7 @@ ui <- fluidPage(
   p(strong("The decision: "),
          "Which of the 10 NJAC Programs is the best fit"),
   
-  h2("Pitching Data and Visualiations"),
+  h2("Pitching Data and Visualizations"),
   
   # figure 1
   h3(strong("Figure 1: "), "Which NJAC Programs Have the Most Dominant Pitching?"),
@@ -52,7 +52,7 @@ ui <- fluidPage(
   plotOutput(outputId = "fig_2"),
   p("While Figure 1 captures overall run prevention and command, this chart reveals how teams give up damage when batters put the ball in play. Look at Kean, Rowan, and Montclair State—the three best pitching staffs in the conference—sitting together in the top-left quadrant with very low hit rates but slightly above-average home runs. Because they pound the strike zone, strike out batters, and rarely walk anyone (small dots), attacking hitters occasionally leads to a solo home run—which rarely hurts you when nobody is on base. Conversely, teams like TCNJ sit in the bottom-left quadrant alongside Ramapo because they keep the ball in the park, yet their overall pitching lags behind because high walk rates (larger dots) put tons of runners on base for free before a single hit even happens. Meanwhile, teams in the top-right like New Jersey City struggle across the board, compounding high hit and home run totals with frequent walks."),
   
-  h2("Financial Data and Visualiations"),
+  h2("Financial Data and Visualizations"),
   
   # figure 3
   h3(strong("Figure 3: "), "How Much Does a Year Cost?"),
@@ -85,12 +85,20 @@ ui <- fluidPage(
     justified = TRUE
   ),
   plotOutput(outputId = "fig_4"),
-  p("This scatter plot compares 8-year transfer graduation rates against post-graduation median earnings across 10 New Jersey public universities, with dashed lines marking the dataset median for each metric. Rather than multiplying completion rate and earnings into a single expected-value figure, plotting them separately shows both sides of a student's expected payoff at once—highlighting institutions in the top-right quadrant (such as TCNJ, Rutgers-Camden, Rutgers-Newark, and Rowan) that combine above-median completion odds with strong graduate salaries, while distinguishing schools where high pay is offset by lower graduation rates.")
+  p("This scatter plot compares 8-year transfer graduation rates against post-graduation median earnings across 10 New Jersey public universities, with dashed lines marking the dataset median for each metric. Rather than multiplying completion rate and earnings into a single expected-value figure, plotting them separately shows both sides of a student's expected payoff at once—highlighting institutions in the top-right quadrant (such as TCNJ, Rutgers-Camden, Rutgers-Newark, and Rowan) that combine above-median completion odds with strong graduate salaries, while distinguishing schools where high pay is offset by lower graduation rates."),
+  
+  # What this cant tell you
+  h3(strong("What This Dashboard Cannot Tell You")),
+  p("While this dashboard compares NJAC programs across pitching performance, college costs, and post-graduation outcomes, numbers alone cannot capture the full picture of choosing a school or a baseball program:"),
+  tags$ul(
+    tags$li(strong("Roster Turnover and Future Trajectory:"), "Pitching stats are backward-looking snapshots of a single season. With the transfer portal and incoming recruiting classes, a staff can change dramatically overnight—for instance, although TCNJ posted weaker pitching numbers in 2026, adding several impact transfers and freshmen alters what the roster looks like going forward."),
+    tags$li(strong("Playing Time, Development, and Culture:"), "Team-level metrics say nothing about individual opportunity. A deep, top-ranked staff may offer fewer innings to a newcomer than a rebuilding one, and statistics cannot measure coaching quality, clubhouse culture, or teammate relationships."),
+    tags$li(strong("Your True Out-of-Pocket Cost:"), "College Scorecard net price figures only track full-time, first-time, in-state students who received federal Title IV aid. They exclude transfer students, part-time students, non-aid/merit-only students, and out-of-state tuition, and use fixed nominal income brackets rather than inflation-adjusted tiers—meaning an individual financial aid offer can differ substantially."),
+    tags$li(strong("Transfer Outcomes and Non-Traditional Students:"), "Standard completion metrics often miss part-time or spring entrants and can misclassify students who transfer out and graduate elsewhere as dropouts if schools do not report transfer-out outcomes. Even where transfer-specific completion rates are tracked, cohorts vary widely across institutions."),
+    tags$li(strong("Major-Specific Pay and Graduate School:"), "Median earnings only cover federally aided students who are working and not enrolled in graduate school—meaning students pursuing advanced degrees (such as medical, law, or master's programs) are excluded during those years. Furthermore, school-wide medians mask huge pay gaps across majors (which often vary more within a single university than between different universities) and include slight statistical privacy noise added by the IRS.")
+  )
 )
 
-# input - list of inputs
-# output - list of outputs
-# session - connects the server to the browser. need to update ui elements from the server
 server <- function(input, output, session) {
   # ============================================================================
   # Figure 1
@@ -149,7 +157,7 @@ server <- function(input, output, session) {
       geom_hline(yintercept = hr9_avg, linetype= "dashed") +
       labs(
         title = "Ramapo Dominates Contact Suppression, While Top Staffs Limit Both Hits and Walks",
-        subtitle = "Each dot represents an NJAC team's hits per 9 innings (H/9) vs. home runs per 9 innings (HR/9) in 2026, sized by walks per 9 innings (BB/9); dashed lines indicate conference averages.",
+        subtitle = "2026 H/9 vs. HR/9, sized by walks per 9 innings (BB/9); dashed lines mark conference averages.",
         x = "Hits Allowed per 9 Innings (H/9)",
         y = "Home Runs Allowed per 9 Innings (HR/9)",
         size = "Walks per 9 Innings (BB/9)",
@@ -171,10 +179,10 @@ server <- function(input, output, session) {
       geom_col() +
       geom_vline(xintercept = median(plot_data[[input$pick_quantile]]), linetype = "dashed") +
       labs(
-        title = "Net Price for Each Income Quantile",
-        subtitle = "Each bar is a schools yearly net price for the selected income quantile. The dashed line is the median for the quantile.",
-        x = "School",
-        y = "Average Net Price ($)",
+        title = "TCNJ, Stockton, and Rowan Carry the Highest Net Prices Across NJ Public Universities",
+        subtitle = "Yearly net price after grants and scholarships for the selected income bracket; dashed line marks the median.",
+        x = "Average Net Price ($)",
+        y = "School",
         caption = "Source: U.S. Department of Education, College Scorecard, 2025-26"
       )+
       theme_minimal()
