@@ -8,12 +8,13 @@ net_price <- col_scorecard_njac |> select(
 )
 
 ggplot(net_price, aes(x = net_price_inc_q3, y = fct_reorder(institution_name, net_price_inc_q3))) +
-  geom_col() + 
-  geom_vline(xintercept = median(net_price$net_price_inc_q3), linetype = "dashed") +
+  geom_col(fill = "#2878A5", width = 0.7) + 
+  geom_vline(xintercept = median(net_price$net_price_inc_q3), linetype = "dashed", color = "#E69B45") +
+  scale_x_continuous(labels = scales::label_dollar()) +
   labs(
-    title = "Net Price for Each Income Quantile",
-    x = "School",
-    y = "Average Net Price",
+    title = "Net Price for Each Income Quantile 3 ($48,000 - $75,000)",
+    x = "Average Net Price",
+    y = "",
     caption = "Source: U.S. Department of Education, College Scorecard, 2025-26"
-  )+
+  ) +
   theme_minimal()
