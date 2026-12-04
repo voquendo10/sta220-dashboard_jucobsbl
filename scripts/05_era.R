@@ -16,3 +16,5 @@ ggplot(plot_data, aes(x = era, y = fct_reorder(school, era, .desc = TRUE))) +
     caption = "Source: The Baseball Cube, NJAC Pitching Totals 2026"
   ) +
   theme_minimal()
+
+ggsave("output/era.png")

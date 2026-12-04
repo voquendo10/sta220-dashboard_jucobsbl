@@ -28,3 +28,5 @@ ggplot(plot_data, aes(x = h9, y = hr9, size = bb9, label = school)) +
     caption = "Source: The Baseball Cube, NJAC Pitching Totals 2026"
   ) +
   theme_minimal()
+
+ggsave("output/h9_vs_hr9_vs_bb9.png")

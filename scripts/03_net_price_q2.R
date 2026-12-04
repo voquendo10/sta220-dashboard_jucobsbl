@@ -18,3 +18,5 @@ ggplot(net_price, aes(x = net_price_inc_q2, y = fct_reorder(institution_name, ne
     caption = "Source: U.S. Department of Education, College Scorecard, 2025-26"
   ) +
   theme_minimal()
+
+ggsave("output/net_price_q2.png")

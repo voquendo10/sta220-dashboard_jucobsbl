@@ -16,3 +16,5 @@ ggplot(plot_data, aes(x = whip, y = fct_reorder(school, whip, .desc = TRUE))) +
     caption = "Source: The Baseball Cube, NJAC Pitching Totals 2026"
   ) +
   theme_minimal()
+
+ggsave("output/whip.png")

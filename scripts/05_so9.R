@@ -16,3 +16,5 @@ ggplot(plot_data, aes(x = so9, y = fct_reorder(school, so9))) +
     caption = "Source: The Baseball Cube, NJAC Pitching Totals 2026"
   ) +
   theme_minimal()
+
+ggsave("output/so9.png")

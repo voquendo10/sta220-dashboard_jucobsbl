@@ -41,3 +41,5 @@ ggplot(scorecard, aes(x = grad_rate_8yr, y = median_earn_5yr, label = institutio
     caption = "Source: U.S. Department of Education, College Scorecard, 2025-26"
   ) +
   theme_minimal()
+
+ggsave("output/grad_rate_vs_earn_5yr.png")
