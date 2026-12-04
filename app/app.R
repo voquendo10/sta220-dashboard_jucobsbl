@@ -258,7 +258,7 @@ server <- function(input, output, session) {
         title = "TCNJ, Stockton, and Rowan Carry the Highest Net Prices Across NJ Public Universities",
         subtitle = "Yearly net price after grants and scholarships for the selected income bracket; dashed line marks the median.",
         x = "Average Net Price ($)",
-        y = "School",
+        y = "",
         caption = "Source: U.S. Department of Education, College Scorecard, 2025-26"
       ) +
       theme_dashboard()
